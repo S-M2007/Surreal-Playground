@@ -9,9 +9,10 @@ import {
   type Difficulty,
 } from '../engine/game'
 import { presets, randomPosition } from '../engine/presets'
-import { nimValue, takeTable } from '../engine/nim'
-import type { Kind, Move, Position, Side, Silver } from '../engine/model'
+import { nimMoves, nimValue, takeTable } from '../engine/nim'
+import type { Kind, Move, Nim, Position, Side, Silver } from '../engine/model'
 import { Builder, readSaved, type Saved } from './Builder'
+import { PresetOptions } from './PresetOptions'
 import { catalog } from './catalog'
 import { GraphBoard } from './GraphBoard'
 import { NimBoard, SilverBoard } from './OtherBoards'
@@ -62,6 +63,7 @@ function reason(p: Position, m: Move, side: Side) {
 function TakeDemo({ onAdd }: { onAdd: (n: number) => void }) {
   const [n, setN] = useState(4)
   const row = takeTable(n)
+  const pile: Nim = { kind: 'nim', heaps: [], take: n }
   return (
     <section className="panel padded">
       <h2>Take 1 or 2</h2>
@@ -69,19 +71,33 @@ function TakeDemo({ onAdd }: { onAdd: (n: number) => void }) {
         Only one or two counters may leave this pile per turn. Its Nim value is
         the smallest whole number missing from the available replies.
       </p>
-      <label>
-        Pile size{' '}
-        <input
-          className="short-input"
-          type="number"
-          min="0"
-          max="31"
-          value={n}
-          onChange={(e) =>
-            setN(Math.min(31, Math.max(0, Math.trunc(Number(e.target.value)))))
-          }
+      <div className="take-demo-setup">
+        <NimBoard
+          p={pile}
+          stalks={false}
+          annotations={false}
+          highlights={new Set()}
+          move={(id) => {
+            const next = nimMoves(pile).find((m) => m.id === id)?.next
+            if (next?.kind === 'nim' && next.take !== undefined) setN(next.take)
+          }}
         />
-      </label>
+        <label>
+          Pile size{' '}
+          <input
+            className="short-input"
+            type="number"
+            min="0"
+            max="31"
+            value={n}
+            onChange={(e) =>
+              setN(
+                Math.min(31, Math.max(0, Math.trunc(Number(e.target.value)))),
+              )
+            }
+          />
+        </label>
+      </div>
       <div className="table-scroll">
         <table className="mex">
           <caption>Mex as the pile grows</caption>
@@ -162,6 +178,9 @@ export function Studio({ kind }: { kind: Kind }) {
     [choice, setChoice] = useState('')
   const frame = frames[frames.length - 1],
     { p, side } = frame
+  const openingPreset = presets[kind].find(
+    (preset) => preset.position === frames[0].p,
+  )
   const moves = useMemo(
     () => (frame.winner === undefined ? legalMoves(p, side) : []),
     [frame, p, side],
@@ -268,7 +287,9 @@ export function Studio({ kind }: { kind: Kind }) {
             if (!builtFrom) {
               const opening = frame.winner !== undefined ? frames[0].p : p
               setBuiltFrom(
-                opening.kind === 'silver' ? { ...opening, bag: 0 } : opening,
+                opening.kind === 'silver' && opening.bag > 0
+                  ? { ...opening, bag: 0 }
+                  : opening,
               )
             }
             setTab('build')
@@ -285,7 +306,11 @@ export function Studio({ kind }: { kind: Kind }) {
               <section className="panel board-panel">
                 <div className="board-bar">
                   <div>
-                    <span className="overline">Position</span>
+                    <span className="overline">
+                      {openingPreset
+                        ? 'Preset · ' + openingPreset.difficulty
+                        : 'Position'}
+                    </span>
                     <h2>{title}</h2>
                   </div>
                   <select
@@ -302,13 +327,7 @@ export function Studio({ kind }: { kind: Kind }) {
                     }}
                   >
                     <option value="">Choose position</option>
-                    <optgroup label="Presets">
-                      {presets[kind].map((s, i) => (
-                        <option key={s.name} value={'p-' + i}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </optgroup>
+                    <PresetOptions kind={kind} />
                     <option value="random">Random</option>
                     <optgroup label="Your positions">
                       {saved.map((s, i) => (
@@ -369,24 +388,6 @@ export function Studio({ kind }: { kind: Kind }) {
                     />
                   )}
                 </div>
-                {p.kind === 'nim' && p.take !== undefined && (
-                  <div className="editor-tools">
-                    <strong>Take 1 or 2 · {p.take} left</strong>
-                    {[1, 2].map((n) => (
-                      <button
-                        key={n}
-                        disabled={!controls || p.take! < n}
-                        className={
-                          highlights.has('take' + n) ? 'suggested' : ''
-                        }
-                        onClick={() => requestMove('take' + n)}
-                      >
-                        Take {n}
-                        {highlights.has('take' + n) ? ' ✓' : ''}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <div className="turn-line" aria-live="polite">
                   <strong>
                     <span className="live-dot" />
@@ -412,7 +413,10 @@ export function Studio({ kind }: { kind: Kind }) {
                     : winner !== undefined
                       ? 'The player to move has no legal move.'
                       : p.kind === 'nim'
-                        ? 'Select a counter to remove it and all counters above it.'
+                        ? 'Select a counter to remove it and everything above it.' +
+                          (p.take !== undefined
+                            ? ' On the Take 1 or 2 pile, select the top chip for one or the chip below it for two.'
+                            : '')
                         : p.kind === 'silver'
                           ? 'Select a coin, then an empty square to its left.'
                           : p.kind === 'green'

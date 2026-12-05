@@ -20,48 +20,73 @@ export function NimBoard({
   move?: (id: string) => void
   stalks: boolean
 }) {
-  const max = Math.max(1, ...p.heaps),
-    step = Math.min(22, 185 / max)
+  const hasRestricted = p.take !== undefined
+  const piles = p.take === undefined ? p.heaps : [...p.heaps, p.take]
+  const step = Math.min(22, 185 / Math.max(1, ...piles))
+  // Leave room for the full rule label, including on eight-heap boards.
+  const labelSpace = hasRestricted ? 48 : 0
+  const width = Math.max(650, piles.length * 72 + labelSpace + 24)
+  const spacing = Math.min(
+    122,
+    (width - 24 - labelSpace) / Math.max(1, piles.length),
+  )
+  const left = (width - spacing * piles.length - labelSpace) / 2
+  const onlyRestricted = hasRestricted && p.heaps.length === 0
   return (
     <svg
       className="game-svg"
-      viewBox="0 0 650 295"
-      aria-label="Nim heaps. Choose the lowest counter you wish to remove."
+      viewBox={
+        onlyRestricted ? `${width / 2 - 84} 0 168 295` : `0 0 ${width} 295`
+      }
+      aria-label={
+        hasRestricted
+          ? 'Nim board with a Take 1 or 2 pile'
+          : 'Nim heaps. Choose the lowest counter you wish to remove.'
+      }
     >
-      {p.heaps.map((h, i) => {
-        const x =
-          325 +
-          (i - (p.heaps.length - 1) / 2) * Math.min(122, 610 / p.heaps.length)
+      {piles.map((h, i) => {
+        const restricted = i === p.heaps.length
+        const label = restricted ? 'Take 1 or 2' : 'Heap ' + (i + 1)
+        const x = left + (i + 0.5) * spacing + (restricted ? labelSpace / 2 : 0)
         return (
-          <g key={i}>
+          <g
+            key={restricted ? 'take' : i}
+            role="group"
+            aria-label={label + ', ' + h + ' remaining'}
+            className={restricted ? 'nim-pile restricted-pile' : 'nim-pile'}
+          >
             <path
               d={`M${x - 26} 229h52`}
               stroke="var(--ground)"
               strokeWidth="1.6"
             />
             {Array.from({ length: h }, (_, j) => {
-              const id = 'h' + i + '-' + j,
-                y = 220 - j * step,
-                hi = highlights.has(id)
+              const amount = h - j
+              const legal = !restricted || amount <= 2
+              const id = restricted ? 'take' + amount : 'h' + i + '-' + j
+              const active = legal && !!move
+              const description = restricted
+                ? 'Take ' + amount + ' from the Take 1 or 2 pile'
+                : 'Reduce heap ' + (i + 1) + ' from ' + h + ' to ' + j
+              const y = 220 - j * step,
+                hi = legal && highlights.has(id)
               return (
                 <g
                   key={j}
-                  role={move ? 'button' : undefined}
-                  tabIndex={move ? 0 : undefined}
-                  className={move ? 'svg-action' : ''}
+                  role={active ? 'button' : undefined}
+                  tabIndex={active ? 0 : undefined}
+                  className={active ? 'svg-action' : undefined}
                   aria-label={
-                    'Reduce heap ' +
-                    (i + 1) +
-                    ' from ' +
-                    h +
-                    ' to ' +
-                    j +
-                    (hi ? ', suggested move' : '')
+                    active
+                      ? description + (hi ? ', suggested move' : '')
+                      : undefined
                   }
-                  onClick={() => move?.(id)}
-                  onKeyDown={(e) => actionKey(e, () => move?.(id))}
+                  onClick={active ? () => move(id) : undefined}
+                  onKeyDown={
+                    active ? (e) => actionKey(e, () => move(id)) : undefined
+                  }
                 >
-                  <title>{'Leave ' + j + ' in heap ' + (i + 1)}</title>
+                  {legal && <title>{description}</title>}
                   <rect
                     x={x - 29}
                     y={y - step / 2}
@@ -69,7 +94,7 @@ export function NimBoard({
                     height={step}
                     fill="transparent"
                   />
-                  {stalks ? (
+                  {stalks && !restricted ? (
                     <>
                       <line
                         x1={x}
@@ -95,16 +120,16 @@ export function NimBoard({
                         width="44"
                         height={step * 0.85}
                         rx={Math.min(6, step / 3)}
-                        fill={hi ? 'var(--highlight)' : 'var(--gold-shadow)'}
-                        stroke="var(--gold-outline)"
+                        fill={hi ? 'var(--highlight)' : 'var(--chip-shadow)'}
+                        stroke="var(--chip-outline)"
                       />
                       <ellipse
                         cx={x}
                         cy={y - step * 0.31}
                         rx="22"
                         ry={Math.min(5, step * 0.2)}
-                        fill="var(--gold)"
-                        stroke="var(--gold-outline)"
+                        fill="var(--chip-face)"
+                        stroke="var(--chip-outline)"
                       />
                     </>
                   )}
@@ -117,15 +142,21 @@ export function NimBoard({
               )
             })}
             <text x={x} y="253" textAnchor="middle" className="board-note">
-              Heap {i + 1}
+              {label}
             </text>
             <text x={x} y="276" textAnchor="middle" className="board-sub">
-              {annotations ? h.toString(2) + '₂' : h}
+              {restricted
+                ? h +
+                  ' left' +
+                  (annotations ? ' · ' + (h % 3 ? '*' + (h % 3) : '0') : '')
+                : annotations
+                  ? h.toString(2) + '₂'
+                  : h}
             </text>
           </g>
         )
       })}
-      {!p.heaps.length && (
+      {!piles.length && (
         <text x="325" y="145" textAnchor="middle" className="board-note">
           No heaps on the board
         </text>

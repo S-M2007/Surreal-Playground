@@ -8,6 +8,7 @@ import {
 } from './dyadic'
 import {
   blueValue,
+  cut,
   greenAnalysis,
   greenBrute,
   stalkSigns,
@@ -163,6 +164,59 @@ it.each(['pennies', 'standard', 'pocket'] as const)(
         }
       }
     }
+  },
+)
+it.each(Object.entries(presets))(
+  '%s has ten graded presets and a fourth-preset puzzle',
+  (kind, group) => {
+    expect(group).toHaveLength(10)
+    expect(
+      new Set(group.map((preset) => exportPosition(preset.position))).size,
+    ).toBe(10)
+    expect(group.every((preset) => preset.position.kind === kind)).toBe(true)
+    expect(group.map((preset) => preset.difficulty)).toEqual([
+      'Easy',
+      'Easy',
+      'Easy',
+      'Medium',
+      'Medium',
+      'Medium',
+      'Medium',
+      'Hard',
+      'Hard',
+      'Hard',
+    ])
+    const moves = legalMoves(group[3].position, 0)
+    expect(moves.length).toBeGreaterThanOrEqual(4)
+    const winning = moves.filter((move) => moveWins(move, 0))
+    expect(winning).toHaveLength(1)
+    expect(winning[0].terminal).toBeUndefined()
+    expect(legalMoves(winning[0].next, 1).length).toBeGreaterThan(0)
+  },
+)
+it.each([
+  ['blue-red', 6],
+  ['blue-red', 9],
+  ['green', 7],
+] as const)(
+  '%s preset %i survives every opening support cut',
+  (kind, number) => {
+    const p = presets[kind][number - 1].position
+    if (p.kind !== kind) throw new Error('Expected a Hackenbush graph')
+    const roots = new Set<number>()
+    p.edges.forEach((edge, i) => {
+      const endpoints = [edge.a, edge.b].filter((n) => p.nodes[n].y === ground)
+      if (!endpoints.length) return
+      endpoints.forEach((n) => roots.add(n))
+      expect(cut(p, i).edges).toHaveLength(p.edges.length - 1)
+    })
+    expect(roots.size).toBeGreaterThanOrEqual(2)
+    for (const side of [0, 1] as const) {
+      for (const move of legalMoves(p, side)) {
+        expect(legalMoves(move.next, other(side)).length).toBeGreaterThan(1)
+      }
+    }
+    expect(legalMoves(p, 0).filter((m) => moveWins(m, 0))).toHaveLength(1)
   },
 )
 for (const group of Object.values(presets))

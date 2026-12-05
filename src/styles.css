@@ -26,6 +26,9 @@
   --gold-shadow: #d69f36;
   --gold-outline: #705521;
   --gold-glint: #fff2b9;
+  --take-chip: #c5a7e4;
+  --take-chip-shadow: #9271af;
+  --take-chip-outline: #554165;
   --silver: #dce1e8;
   --silver-shadow: #a2adba;
   --silver-outline: #5c5968;
@@ -1038,8 +1041,27 @@ input:focus-visible + .switch {
   margin: 5px 0 10px;
   font: normal 0.85rem var(--mono);
 }
-.suggested {
-  border: 2px dashed var(--highlight);
+.nim-pile {
+  --chip-face: var(--gold);
+  --chip-shadow: var(--gold-shadow);
+  --chip-outline: var(--gold-outline);
+}
+.restricted-pile {
+  --chip-face: var(--take-chip);
+  --chip-shadow: var(--take-chip-shadow);
+  --chip-outline: var(--take-chip-outline);
+}
+.take-demo-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 12px;
+}
+.take-demo-setup .game-svg {
+  width: 100px;
+  min-height: 0;
+  height: 170px;
 }
 .math-details {
   font-size: 0.93rem;

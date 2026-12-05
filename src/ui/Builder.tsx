@@ -7,6 +7,7 @@ import { legalMoves, moveWins, valueText } from '../engine/game'
 import { GraphBoard, type GraphTool } from './GraphBoard'
 import { NimBoard, SilverBoard } from './OtherBoards'
 import { Icon } from './Art'
+import { PresetOptions } from './PresetOptions'
 import { MathDetails, type Teaching } from './Teaching'
 export type Saved = { name: string; position: Position }
 export function readSaved(kind: Kind): Saved[] {
@@ -49,6 +50,7 @@ export function Builder({
     [shortcut, setShortcut] = useState(kind === 'green' ? '3' : 'BRR'),
     [mark, setMark] = useState(false)
   const issue = validate(p, kind)
+  const currentPreset = presets[kind].find((preset) => preset.position === p)
   function change(next: Position) {
     setPast((a) => [...a, p])
     setP(next)
@@ -136,9 +138,16 @@ export function Builder({
     <div className="studio-main">
       <section className="panel board-panel">
         <div className="board-bar">
-          <h2>
-            <Icon name="build" /> Position builder
-          </h2>
+          <div>
+            {currentPreset && (
+              <span className="overline">
+                {currentPreset.name} · {currentPreset.difficulty}
+              </span>
+            )}
+            <h2>
+              <Icon name="build" /> Position builder
+            </h2>
+          </div>
           <select
             aria-label="Start from a preset or saved position"
             value=""
@@ -152,13 +161,7 @@ export function Builder({
             }}
           >
             <option value="">Start from a preset</option>
-            <optgroup label="Presets">
-              {presets[kind].map((s, i) => (
-                <option key={i} value={'p-' + i}>
-                  {s.name}
-                </option>
-              ))}
-            </optgroup>
+            <PresetOptions kind={kind} />
             <optgroup label="Your positions">
               {saved.map((s, i) => (
                 <option key={i} value={'s-' + i}>

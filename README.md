@@ -25,6 +25,8 @@ The production site is in `dist/`. Serve that directory with a static web server
 
 Choose a card in the game library. **Choose position** loads any preset, a random board, or a named save. Match settings control the opponent, difficulty, first player, and your seat or color. Changing the first player or moneybag rule restarts the opening position.
 
+Each game has ten numbered presets in Play and Build. The three **Easy** openings introduce the rules. The four **Medium** openings combine ideas such as pairing and XOR. The three **Hard** openings use more intricate positions or an extra rule. Try preset **4** with hints off: in each game, the default first player has exactly one winning opening move. You can choose the CPU difficulty separately.
+
 **Perfect** takes a winning move whenever one exists. **Medium** uses the perfect policy on 60% of turns and otherwise chooses randomly. **Easy** chooses randomly. In Standard Silver Dollar, the computer avoids bagging the Dollar whenever another move is available.
 
 The five teaching switches start off. Turn them on independently to see the value, annotations, winning moves, calculations, and explanations. A check mark identifies each highlighted move. **Hint** picks one move and explains the result. In a losing Blue-Red position it preserves the best value for the mover. In a losing impartial position it chooses a move that minimizes the fraction of winning replies available to the opponent. This is a practical tie-break for situations where every legal move loses to perfect play.
@@ -45,7 +47,7 @@ Either player may cut any edge. The value is a nimber, written *n. A stalk of he
 
 Remove any positive number of counters from one heap. Select the lowest counter you want to remove, or use the move menu to choose the exact reduction. Both counter and stalk views play the same position.
 
-XOR the heap sizes to find the value. At a nonzero total X, reduce a heap h to h XOR X whenever that is smaller. The binary table shows the columns with odd parity. **Take 1 or 2** demonstrates a different heap whose size cycles through Nim values 0, 1, 2. Add it to the current heaps, then take one or two counters from it during the match.
+XOR the heap sizes to find the value. At a nonzero total X, reduce a heap h to h XOR X whenever that is smaller. The binary table shows the columns with odd parity. The purple **Take 1 or 2** pile cycles through Nim values 0, 1, 2. Select its top chip to take one, or the chip just below it to take two. Try this in the demo, then add the pile to the match with **Play with this pile**.
 
 ### The Silver Dollar Game
 
@@ -83,7 +85,7 @@ All modules in `src/engine/` are pure TypeScript with no React dependencies.
 | `nim.ts`         | Legal heap reductions, XOR values, and the restricted subtraction pile                                                      |
 | `silver.ts`      | Coin moves, pairing, phantom bag, both terminal rules, independent exact search                                             |
 | `game.ts`        | Turn outcomes, winning moves, computer policy, and hint tie-breaks                                                          |
-| `presets.ts`     | Seventeen named positions, random positions, stalks and arches                                                              |
+| `presets.ts`     | Forty difficulty-rated presets, random positions, stalks and arches                                                         |
 | `positions.ts`   | Position validation, compact JSON export and validated import                                                               |
 | `engine.test.ts` | Dyadic examples, stalks, preset outcomes, round trips, malformed input, and solver cross-checks                             |
 
